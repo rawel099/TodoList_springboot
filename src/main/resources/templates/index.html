@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>TODO App</title>
+
+    <style>
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            border: 1px solid #aaa;
+            padding: 8px;
+            text-align: left;
+        }
+        th {
+            background: #f0f0f0;
+        }
+        .completed {
+            color: green;
+        }
+		.expired {
+		       color: red;
+	    }
+	    .warning {
+		       color: orange;
+	    }
+
+    </style>
+</head>
+<body>
+
+<h2>TODO 一覧　-springBoot版-</h2>
+
+<div>
+    <span th:text="${completedCount}"></span> /
+    <span th:text="${totalCount}"></span>　:　完了 / Total
+</div>
+<!-- ▼ ログアウトアイコン（右上配置） -->
+<div style="position: absolute; top: 20px; right: 20px;">
+    <form th:action="@{/logout}" method="post" style="display: inline;">
+        <button type="submit"
+                style="background: none; border: none; cursor: pointer; padding: 0;">
+            <!-- SVG アイコン（ログアウト） -->
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="#ffffff"
+                 style="filter: drop-shadow(0 0 4px rgba(0,0,0,0.4));">
+                <path d="M16 13v-2H7V8l-5 4 5 4v-3h9zm3-10H5c-1.1 
+                         0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 
+                         1.1.9 2 2 2h14c1.1 0 2-.9 
+                         2-2V5c0-1.1-.9-2-2-2z"/>
+            </svg>
+        </button>
+    </form>
+</div>
+
+<form th:action="@{/add}" th:object="${taskForm}" method="post">
+    <input type="text" th:field="*{title}" placeholder="Enter task"/>
+	<!-- ▼ 期限入力欄 -->
+	    <input type="date" th:field="*{deadline}" />
+
+    <button type="submit">追加</button>
+    <div th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></div>
+</form>
+
+<!-- ▼ 未完了タスク枠 -->
+<h3>予定タスク</h3>
+
+<div th:if="${#lists.size(incompleteTasks) > 0}" style="margin-bottom: 30px;">
+
+<table>
+    <tr>
+        <th>ID</th>
+        <th>内容</th>
+        <th>作成日時</th>
+        <th>完了</th>
+        <th>削除</th>
+    </tr>
+
+    <tr th:each="task : ${incompleteTasks}">
+        <td th:text="${task.id}"></td>
+
+        <td>
+
+			<!-- ⚠️ 期限切れ（赤） -->
+			<span th:if="${task.remainingDays != null and task.remainingDays < 0}"
+			      style="color:red; margin-right:4px;">⚠️</span>
+
+			<!-- ⏰ 3日以内（黄色） -->
+			<span th:if="${task.remainingDays != null and task.remainingDays >= 0 and task.remainingDays < 3}"
+			      style="color:orange; margin-right:4px;">⏰</span>
+
+			<!-- 📝 タイトル（赤・黄・黒の切り替え） -->
+			<span th:if="${task.remainingDays != null and task.remainingDays < 0}"
+			      style="color:red; margin-right:4px;">📝</span>
+
+			<span th:if="${task.remainingDays != null and task.remainingDays >= 0 and task.remainingDays < 3}"
+			      style="color:orange; margin-right:4px;">📝</span>
+
+			<span th:if="${task.remainingDays == null or task.remainingDays >= 3}"
+			      style="margin-right:4px;">📝</span>
+
+			<!-- 編集フォーム -->
+			<form th:action="@{'/tasks/' + ${task.id} + '/update'}"
+			      method="post"
+			      style="display:flex; gap:6px;">
+
+				<input type="text" name="title" th:value="${task.title}"
+				th:classappend="
+				            ${task.remainingDays != null and task.remainingDays < 0} ? 'expired' :
+				            (${task.remainingDays != null and task.remainingDays <= 3} ? 'warning' : '')
+				       " />
+			    <input type="date"
+			           name="deadline"
+			           th:value="${task.deadline}"
+			           th:classappend="
+			                ${task.remainingDays != null and task.remainingDays < 0} ? 'expired' :
+			                (${task.remainingDays != null and task.remainingDays <= 3} ? 'warning' : '')
+			           " />
+                <button type="submit">更新</button>
+            </form>
+        </td>
+		
+		<!-- 作成日時 -->
+		<td th:text="${#temporals.format(task.createdAt, 'yyyy/MM/dd HH:mm')}"
+		    th:classappend="
+		        ${task.remainingDays != null and task.remainingDays < 0} ? 'expired' :
+		        (${task.remainingDays != null and task.remainingDays <= 3} ? 'warning' : '')
+		    ">
+		</td>
+
+        <td>
+            <form th:action="@{'/tasks/' + ${task.id} + '/toggle'}" method="post">
+                <button type="submit">完了</button>
+            </form>
+        </td>
+
+        <td>
+            <form th:action="@{'/tasks/' + ${task.id} + '/delete'}" method="post">
+                <button type="submit" onclick="return confirm('本当に削除しますか？')">削除</button>
+            </form>
+        </td>
+    </tr>
+</table>
+</div>
+
+<div th:if="${#lists.isEmpty(incompleteTasks)}"
+     style="color:#888; margin: 20px 0; font-size: 14px;">
+    <span style="margin-right:6px;">&#x1F4A1;</span>
+    現在進行中のタスクはありません。
+</div>
+
+	<hr style="margin: 30px 0; border: 0; border-top: 2px solid #ccc;">
+<!-- ▼ 完了タスク枠（0 件なら非表示） -->
+<div th:if="${#lists.size(completeTasks) > 0}">
+    <h3>完了タスク</h3>
+
+	    <!-- ▼ まとめて削除ボタン -->
+	    <form th:action="@{/tasks/deleteCompleted}" method="post" style="margin-bottom: 10px; text-align: right;">
+	        <button type="submit" onclick="return confirm('全てのタスクを削除します。本当に削除しますか？')">完了タスク全削除</button>
+	    </form>
+	
+    <table>
+        <tr>
+            <th>ID</th>
+            <th>内容</th>
+            <th>作成日時</th>
+			<th>完了日</th>
+            <th>戻す</th>
+            <th>削除</th>
+        </tr>
+
+        <tr th:each="task : ${completeTasks}" class="completed">
+            <td th:text="${task.id}"></td>
+            <td th:text="${task.title}"></td>
+            <td th:text="${#temporals.format(task.createdAt, 'yyyy/MM/dd HH:mm')}"></td>
+			<td th:text="${#temporals.format(task.completedAt, 'MM/dd')}"></td>
+            <td>
+                <form th:action="@{'/tasks/' + ${task.id} + '/toggle'}" method="post">
+                    <button type="submit">戻す</button>
+                </form>
+            </td>
+
+            <td>
+                <form th:action="@{'/tasks/' + ${task.id} + '/delete'}" method="post">
+                    <button type="submit" onclick="return confirm('本当に削除しますか？')">削除</button>
+                </form>
+            </td>
+        </tr>
+    </table>
+</div>
+
+</body>
+</html>
