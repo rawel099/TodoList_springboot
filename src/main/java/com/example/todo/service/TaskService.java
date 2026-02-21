@@ -24,7 +24,7 @@ public class TaskService {
         task.setTitle(title);
         task.setCreatedAt(LocalDateTime.now());
         task.setCompleted(false);
-        task.setDeadline(deadline);   // ★ 期限を保存
+        task.setDeadline(deadline);   
         taskRepository.save(task);
     }
 
@@ -58,7 +58,7 @@ public class TaskService {
 ;
 // タイトルが空なら補完
 if (title == null || title.trim().isEmpty()) {
-    title = "タイトル不明";
+    title = "--未設定--";
 }
 
 // deadline は Controller 側で null に変換済み

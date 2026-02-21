@@ -54,9 +54,9 @@ public class TaskController {
     public String createTask(@RequestParam String title,
                              @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate deadline) {
 
-        // タイトルが空なら「タイトル不明」
+        // タイトルが空なら「未設定」
         if (title == null || title.trim().isEmpty()) {
-            title = "未設定";
+            title = "--未設定--";
         }
 
         // 期限が空なら null（未設定）

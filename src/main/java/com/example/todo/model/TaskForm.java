@@ -8,7 +8,7 @@ public class TaskForm {
     @NotBlank(message = "Task cannot be empty.")
     private String title;
     
-    private LocalDate deadline;  // タスク期限を追加
+    private LocalDate deadline; 
 
     // getter / setter
     public String getTitle() { return title; }
